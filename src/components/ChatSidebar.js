@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import '../App.css';
+import { useLang } from '../i18n';
 
 // Тестовые документы RAG всегда доступны и не удаляются из интерфейса.
 const PROTECTED_FILE_NAMES = ['Text about AI.docx', 'text about RAG.txt'];
@@ -11,6 +12,7 @@ const ChatSidebar = ({
   isVisible,
   onClose
 }) => {
+  const { t } = useLang();
   const fileInputRef = useRef(null);
   const backendUrl = process.env.REACT_APP_BACKEND_URL || '';
   
@@ -61,7 +63,7 @@ const ChatSidebar = ({
       setFiles(data.files || []);
     } catch (err) {
       console.error('Error loading files:', err);
-      setFileError('Не удалось получить список файлов с сервера.');
+      setFileError(t('errListFiles'));
     } finally {
       setFilesLoading(false);
     }
@@ -100,21 +102,21 @@ const ChatSidebar = ({
           try {
             result = JSON.parse(xhr.responseText);
           } catch (error) {
-            setFileError('Сервер вернул некорректный ответ после загрузки файла.');
+            setFileError(t('errBadUploadResponse'));
           }
           if (result.file?.indexStatus === 'disabled') {
-            setFileError('Файл сохранён, но поиск по файлам отключён на сервере.');
+            setFileError(t('errSearchDisabled'));
           }
           loadFiles();
         } else {
-          setFileError(`Не удалось загрузить «${file.name}» (HTTP ${xhr.status}).`);
+          setFileError(t('errUploadHttp')(file.name, xhr.status));
         }
         setUploading(false);
         setUploadProgress(0);
       });
 
       xhr.addEventListener('error', () => {
-        setFileError(`Не удалось загрузить «${file.name}»: ошибка соединения.`);
+        setFileError(t('errUploadNetwork')(file.name));
         setUploading(false);
         setUploadProgress(0);
       });
@@ -144,13 +146,13 @@ const ChatSidebar = ({
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (error) {
-      setFileError(`Не удалось скачать «${fileName}». Возможно, файл отсутствует на сервере (${error.message}).`);
+      setFileError(t('errDownload')(fileName, error.message));
       loadFiles();
     }
   };
 
   const deleteFile = async (fileId) => {
-    if (!window.confirm('Are you sure you want to delete this file?')) {
+    if (!window.confirm(t('confirmDelete'))) {
       return;
     }
     try {
@@ -172,7 +174,7 @@ const ChatSidebar = ({
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       loadFiles();
     } catch (error) {
-      setFileError(`Не удалось повторно обработать файл (${error.message}).`);
+      setFileError(t('errReindex')(error.message));
     }
   };
 
@@ -236,7 +238,7 @@ const ChatSidebar = ({
             }} 
             className="clear-btn sidebar-btn"
           >
-            Start New Chat
+            {t('newChat')}
           </button>
         </div>
 
@@ -267,13 +269,13 @@ const ChatSidebar = ({
                       style={{ width: `${uploadProgress}%` }}
                     ></div>
                   </div>
-                  <p>Uploading... {uploadProgress}%</p>
+                  <p>{t('uploading')(uploadProgress)}</p>
                 </div>
               ) : (
                 <div className="upload-content">
                   <div className="upload-icon">📤</div>
-                  <p>Drag or select files</p>
-                  <small>Formats: PDF and Word documents</small>
+                  <p>{t('dropFiles')}</p>
+                  <small>{t('dropFormats')}</small>
                 </div>
               )}
             </div>
@@ -281,15 +283,15 @@ const ChatSidebar = ({
         </div>
 
         <div className="sidebar-section files-section" style={{ marginTop: '0.5rem' }}>
-          <h3 style={{ marginTop: '0.25rem', marginBottom: '0.75rem', color: '#666', fontSize: '0.875rem', fontWeight: '400' }}>Uploaded files</h3>
+          <h3 style={{ marginTop: '0.25rem', marginBottom: '0.75rem', color: '#666', fontSize: '0.875rem', fontWeight: '400' }}>{t('uploadedFiles')}</h3>
           {fileError && <div className="file-error" role="alert">{fileError}</div>}
 
           {filesLoading && files.length === 0 ? (
-            <div className="loading">Loading files...</div>
+            <div className="loading">{t('loadingFiles')}</div>
           ) : files.length === 0 ? (
             <div className="no-files">
-              <p>No files found</p>
-              <small>Upload your first file</small>
+              <p>{t('noFiles')}</p>
+              <small>{t('uploadFirst')}</small>
             </div>
           ) : (
             <div className="files-list">
@@ -321,7 +323,7 @@ const ChatSidebar = ({
                       <button
                         onClick={() => reindexFile(file.id)}
                         className="file-item-reindex"
-                        title="Повторить поиск по файлу"
+                        title={t('reindex')}
                       >
                         ↻
                       </button>
@@ -330,7 +332,7 @@ const ChatSidebar = ({
                       onClick={() => downloadFile(file.id, file.originalName)}
                       disabled={!file.available}
                       className="file-item-download"
-                      title="Download file"
+                      title={t('download')}
                     >
                       ⬇️
                     </button>
@@ -338,7 +340,7 @@ const ChatSidebar = ({
                       <button
                         onClick={() => deleteFile(file.id)}
                         className="file-item-delete"
-                        title="Delete file"
+                        title={t('deleteFile')}
                       >
                         🗑️
                       </button>

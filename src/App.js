@@ -1,9 +1,12 @@
 import React, { useState, useRef, useEffect } from 'react';
 import './App.css';
+import { LangProvider, useLang } from './i18n';
+import LangSwitch from './components/LangSwitch';
 import ChatSidebar from './components/ChatSidebar';
 import MessageContent from './components/MessageContent';
 
-function App() {
+function AppInner() {
+  const { t, lang } = useLang();
   const [messages, setMessages] = useState([]);
   const [inputValue, setInputValue] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -61,6 +64,7 @@ function App() {
       const requestData = {
         model: selectedModel,
         messages: chatMessages,
+        lang,
       };
 
       // Отправляем запрос на бэкенд
@@ -134,11 +138,12 @@ function App() {
 
   return (
     <div className="App">
+      <LangSwitch style={{ position: 'fixed', top: 12, left: 12, zIndex: 60 }} />
       <main className="chat-container">
         <button 
           className="sidebar-toggle-btn"
           onClick={() => setSidebarVisible(!sidebarVisible)}
-          aria-label="Toggle sidebar"
+          aria-label={t('toggleSidebar')}
         >
           {sidebarVisible ? '✕' : '☰'}
         </button>
@@ -148,14 +153,14 @@ function App() {
             <div className="messages">
           {messages.length === 0 && (
             <div className="welcome-message">
-              <h2>Welcome to Chat with documents!</h2>
-              <p>Start the conversation!</p>
+              <h2>{t('welcomeTitle')}</h2>
+              <p>{t('welcomeSubtitle')}</p>
               <div className="example-prompts">
-                 <button onClick={() => sendMessage('In what year was the first artificial neural network created and who were its creators?')} title="Document search test" style={{ fontWeight: '600' }}>
-                  📄 [Test document] In what year was the first artificial neural network created and who were its creators?
+                 <button onClick={() => sendMessage(t('sample1Question'))} title={t('sampleTitle')} style={{ fontWeight: '600' }}>
+                  📄 {t('sampleTag')} {t('sample1Question')}
                 </button>
-                <button onClick={() => sendMessage('What components does the RAG system include?')} title="Document search test" style={{ fontWeight: '600' }}>
-                  📄 [Test document] What components does the RAG system include?
+                <button onClick={() => sendMessage(t('sample2Question'))} title={t('sampleTitle')} style={{ fontWeight: '600' }}>
+                  📄 {t('sampleTag')} {t('sample2Question')}
                 </button>
               </div>
             </div>
@@ -166,8 +171,8 @@ function App() {
               <div className="message-header">
                 <div className="message-header-left">
                   <span className="role">
-                    {message.role === 'user' ? '👤 You' : 
-                     message.role === 'assistant' ? '🤖 AI' : '❌ Error'}
+                    {message.role === 'user' ? t('roleUser') :
+                     message.role === 'assistant' ? t('roleAssistant') : t('roleError')}
                   </span>
                 </div>
                 <div className="message-header-right">
@@ -176,7 +181,7 @@ function App() {
                     <button 
                       className="copy-btn" 
                       onClick={() => copyToClipboard(message.content)}
-                      title="Copy response"
+                      title={t('copyResponse')}
                     >
                       📋
                     </button>
@@ -198,7 +203,7 @@ function App() {
               )}
               {message.sources && message.sources.length > 0 && (
                 <div className="message-sources">
-                  <strong>📚 Sources:</strong>
+                  <strong>{t('sources')}</strong>
                   <ul>
                     {message.sources.map((source, idx) => (
                       <li key={idx}>
@@ -239,7 +244,7 @@ function App() {
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
                 onKeyPress={handleKeyPress}
-                placeholder="Enter your message..."
+                placeholder={t('inputPlaceholder')}
                 disabled={isLoading}
                 rows="3"
               />
@@ -247,7 +252,7 @@ function App() {
                 onClick={() => sendMessage()}
                 disabled={!inputValue.trim() || isLoading}
                 className="send-btn"
-                title="Send message"
+                title={t('sendMessage')}
               >
                 {isLoading ? '⏳' : '📤'}
               </button>
@@ -265,4 +270,10 @@ function App() {
   );
 }
 
-export default App;
+export default function App() {
+  return (
+    <LangProvider>
+      <AppInner />
+    </LangProvider>
+  );
+}
